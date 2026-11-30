@@ -1,0 +1,12 @@
+const test=require("node:test"),assert=require("node:assert/strict");
+const p=require("../netlify/lib/pmf-promotions"),{squareRequest}=require("../netlify/lib/pmf-square-cart");
+const products=[{id:"a",category:"book"},{id:"b",category:"book"},{id:"c",category:"merchandise"}];
+const order={items:[{id:"a",qty:2,cents:1000,name:"A"},{id:"b",qty:1,cents:2000,name:"B"},{id:"c",qty:1,cents:500,name:"C"}],subtotalCents:4500,shippingCents:399,totalCents:4899};
+const make=(raw={})=>p.normalize({kind:"code",name:"Test offer",code:"TEST",type:"percent",amount:10,active:true,...raw},products);
+test("selected books, case insensitive, no merch discount",()=>{const result=p.apply(order,products,[make({productIds:["a"]})],"test");assert.equal(result.discountCents,200);assert.equal(result.totalCents,4699);assert.equal(squareRequest(result,"loc","https://example.com").order.discounts[0].amount_money.amount,200);});
+test("inactive and expired codes rejected",()=>{assert.throws(()=>p.apply(order,products,[make({active:false})],"TEST"));assert.throws(()=>p.apply(order,products,[make({endsAt:"2020-01-01"})],"TEST"));});
+test("best bundle wins, no stacking and quantities unchanged",()=>{const bundle=make({kind:"bundle",productIds:["a","b"],type:"bundlePrice",amount:2000});const r=p.apply(order,products,[make(),bundle],"TEST");assert.equal(r.discountCents,1000);assert.deepEqual(r.items,order.items);});
+test("free shipping changes only shipping",()=>{const r=p.apply(order,products,[make({type:"shipping"})],"TEST");assert.equal(r.shippingCents,0);assert.equal(r.totalCents,4500);assert.equal(r.discountCents,0);});
+test("no default promotions, no discounts",()=>assert.equal(p.apply(order,products,[],"").totalCents,4899));
+test("quantity thresholds and one-cent floor",()=>{const deal=make({kind:"quantity",minUnits:3,type:"fixed",amount:99999});assert.equal(p.apply(order,products,[deal],"").discountCents,4000);});
+test("preorders excluded",()=>assert.throws(()=>p.apply({...order,items:[{...order.items[0],preorder:true}]},products,[make()],"TEST")));

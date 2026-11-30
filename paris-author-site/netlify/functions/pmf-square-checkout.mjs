@@ -1,6 +1,7 @@
 import catalog from "../lib/pmf-store.js";
 import pricing from "../lib/pmf-square-cart.js";
 import inventory from "../lib/pmf-inventory.js";
+import promos from "../lib/pmf-promotions.js";
 const {store,list,isProductionDeploy}=catalog;
 const {CartError,parseCart,calculateOrder,squareRequest}=pricing;
 
@@ -45,17 +46,21 @@ export default async function handler(request,context){
     if(rawText.length>10000)return response(413,{error:"Cart is too large."});
     const input=JSON.parse(rawText);
     const cart=parseCart(input.cart);
-    const products=await list(await store(deployment),{publicOnly:true,production});
+    const handle=await store(deployment);
+    const products=await list(handle,{publicOnly:true,production});
     // This is the only authoritative price and stock source; the browser never sets price.
     const flat=process.env.PMF_STANDARD_US_SHIPPING_CENTS;
     // Merchant-approved default: a single $3.99 U.S. shipping fee per order
     // containing at least one paid-shipping item, never $3.99 per item.
     const shipping=flat===undefined||flat===""?399:Number(flat);
-    const order=calculateOrder(cart,products,{
+    const baseOrder=calculateOrder(cart,products,{
       flatShippingCents:shipping,atomicStock:true,
       allowMysteryPreorder:process.env.PMF_MYSTERY_PREORDER_ENABLED==="true",
       preorderAccepted:input.confirmPreorderShipping===true
     });
+    const order=promos.apply(baseOrder,products,await promos.load(handle),input.promoCode);
+    if(input.quoteOnly===true)return response(200,{subtotalCents:order.subtotalCents,shippingCents:order.shippingCents,totalCents:order.totalCents,discountCents:order.discountCents,shippingDiscountCents:order.shippingDiscountCents,promotionName:order.promotionName});
+    if((order.promotionName||input.expectedTotalCents!==undefined)&&input.expectedTotalCents!==order.totalCents)throw new CartError("Promotion total changed. Review the updated cart before checkout.",409);
     if(order.totalCents<1)throw new CartError("Free orders need a separate fulfillment process.",400);
     const hostname=new URL(request.url).hostname;
     const siteOrigin=(!production&&/^(?:deploy-preview-\d+--)?parismfrancebooks\.netlify\.app$/.test(hostname))
