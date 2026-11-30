@@ -60,7 +60,7 @@ export default async function handler(request,context){
     });
     const order=promos.apply(baseOrder,products,await promos.load(handle),input.promoCode);
     if(input.quoteOnly===true)return response(200,{subtotalCents:order.subtotalCents,shippingCents:order.shippingCents,totalCents:order.totalCents,discountCents:order.discountCents,shippingDiscountCents:order.shippingDiscountCents,promotionName:order.promotionName});
-    if(order.promotionName&&input.expectedTotalCents!==order.totalCents)throw new CartError("Promotion total changed. Review the updated cart before checkout.",409);
+    if((order.promotionName||input.expectedTotalCents!==undefined)&&input.expectedTotalCents!==order.totalCents)throw new CartError("Promotion total changed. Review the updated cart before checkout.",409);
     if(order.totalCents<1)throw new CartError("Free orders need a separate fulfillment process.",400);
     const hostname=new URL(request.url).hostname;
     const siteOrigin=(!production&&/^(?:deploy-preview-\d+--)?parismfrancebooks\.netlify\.app$/.test(hostname))

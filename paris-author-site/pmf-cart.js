@@ -106,7 +106,7 @@
     try{
       const previous=quote&&quoteKey===key()?quote.totalCents:null;
       const current=await refreshQuote();
-      if(current.promotionName&&previous!==current.totalCents){error.textContent="Your offer has been applied. Review your new total, then continue to Square.";busy=false;button.textContent="Continue to Square Checkout";render();return;}
+      if((current.promotionName||previous!==null)&&previous!==current.totalCents){error.textContent="Your offer has been applied. Review your new total, then continue to Square.";busy=false;button.textContent="Continue to Square Checkout";render();return;}
       const response=await fetch("/.netlify/functions/pmf-square-checkout",{
         method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cart:cart(),confirmPreorderShipping:preorderConfirm.checked,promoCode:promoInput.value.trim(),expectedTotalCents:current.totalCents})
       });
