@@ -79,6 +79,7 @@ const squareRequest=(order,locationId,siteOrigin,requestId=crypto.randomUUID())=
      ?"PREORDER charged at checkout. Smile For Me releases Nov 7, 2026. Boxes ship Nov 14–17, 2026 (not delivered by). Free standard U.S. shipping."
      :"P.M. France author-direct web store"
  };
+ if(order.discountCents>0)link.order.discounts=[{name:order.promotionName||"Store promotion",type:"FIXED_AMOUNT",scope:"ORDER",amount_money:money(order.discountCents)}];
  if(order.shippingCents>0)link.checkout_options.shipping_fee={
    name:"Standard U.S. shipping",
    charge:money(order.shippingCents)

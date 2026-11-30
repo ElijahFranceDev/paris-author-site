@@ -1,0 +1,14 @@
+(()=>{"use strict";
+ const $=id=>document.getElementById("promo-"+id);
+ const form=$("form"),status=$("status");
+ let id=null,records=[],products=[];
+ const say=s=>status.textContent=s;
+ async function api(options={}){const r=await fetch("/.netlify/functions/pmf-admin-promotions",{credentials:"same-origin",cache:"no-store",...options});const data=await r.json();if(!r.ok)throw Error(data.error||"Unable to load promotions.");return data;}
+ function date(v){if(!v)return "";const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+ function renderProducts(ids=[]){$("products").replaceChildren();for(const p of products){const l=document.createElement("label"),i=document.createElement("input");i.type="checkbox";i.value=p.id;i.checked=ids.includes(p.id);l.className="pmf-check";l.append(i,document.createTextNode(p.title+" — "+p.format));$("products").append(l);}}
+ function edit(p){form.reset();id=p?.id||null;renderProducts(p?.productIds||[]);if(!p)return;$("name").value=p.name;$("kind").value=p.kind;$("code").value=p.code;$("type").value=p.type;$("amount").value=p.type==="percent"?p.amount:p.amount/100;$("minimum").value=p.minSubtotal/100;$("units").value=p.minUnits||2;$("start").value=date(p.startsAt);$("end").value=date(p.endsAt);$("active").checked=p.active;}
+ async function load(){try{const data=await api();records=data.promotions;products=data.products;edit(null);$("list").replaceChildren();for(const p of records){const b=document.createElement("button");b.type="button";b.className="btn secondary";b.textContent=p.name+(p.code?" · "+p.code:"")+(p.active?" · Enabled":" · Disabled");b.addEventListener("click",()=>edit(p));$("list").append(b);}say("Promotions loaded.");}catch(e){say(e.message);}}
+ form.addEventListener("submit",async e=>{e.preventDefault();const button=form.querySelector("button[type=submit]");button.disabled=true;try{const type=$("type").value;const value=Number($("amount").value);const p={id,kind:$("kind").value,name:$("name").value,code:$("code").value,type,amount:type==="percent"?value:Math.round(value*100),minSubtotal:Math.round(Number($("minimum").value)*100),minUnits:Number($("units").value),productIds:[...$("products").querySelectorAll("input:checked")].map(x=>x.value),startsAt:$("start").value?new Date($("start").value).toISOString():null,endsAt:$("end").value?new Date($("end").value).toISOString():null,active:$("active").checked};await api({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"save",promotion:p})});await load();say("Promotion saved.");}catch(e){say(e.message);}finally{button.disabled=false;}});
+ $("new").addEventListener("click",()=>edit(null));
+ document.addEventListener("pmf-auth",e=>{if(e.detail.authenticated)load();else{records=[];products=[];edit(null);$("list").replaceChildren();say("");}});
+})();

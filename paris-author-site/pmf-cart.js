@@ -6,7 +6,9 @@
         shippingLabel=byId("pmf-cart-shipping"),estimatedTotal=byId("pmf-cart-total"),
         button=byId("pmf-checkout-button"),error=byId("pmf-checkout-error"),
         preorderNotice=byId("pmf-preorder-shipping-notice"),preorderConfirm=byId("pmf-preorder-confirm");
-  let catalog=[],busy=false,cartEnabled=false,preorderEnabled=false;
+  let catalog=[],busy=false,cartEnabled=false,preorderEnabled=false,quote=null,quoteKey="";
+  const promoInput=byId("pmf-promo-code"),promoSummary=byId("pmf-promo-summary");
+  const key=()=>JSON.stringify([cart(),promoInput.value.trim(),preorderConfirm.checked]);
   const money=c=>(c/100).toLocaleString("en-US",{style:"currency",currency:"USD"});
   const el=(tag,cls,txt)=>{
     const node=document.createElement(tag);
@@ -74,6 +76,8 @@
     const shippingCents=hasPaidShipping?399:0;
     shippingLabel.textContent=items.length&&!problems.length?money(shippingCents):"—";
     estimatedTotal.textContent=items.length&&!problems.length?money(sum+shippingCents):"—";
+    if(quote&&quoteKey===key()){shippingLabel.textContent=money(quote.shippingCents);estimatedTotal.textContent=money(quote.totalCents);promoSummary.textContent=quote.promotionName?quote.promotionName+" — Save "+money(quote.discountCents+quote.shippingDiscountCents):"No eligible discounts.";}
+    else{quote=null;promoSummary.textContent="Apply or refresh offers to see savings.";}
     if(problems.length){error.textContent=problems.join(" ");}
   }
   async function load(){
@@ -87,12 +91,24 @@
       render();
     }catch(e){status.textContent="Your cart cannot be checked right now. Please try again later.";button.disabled=true;}
   }
+  async function refreshQuote(){
+    const requestedKey=key();
+    const response=await fetch("/.netlify/functions/pmf-square-checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cart:cart(),confirmPreorderShipping:preorderConfirm.checked,promoCode:promoInput.value.trim(),quoteOnly:true})});
+    const data=await response.json();if(!response.ok)throw Error(data.error||"Unable to check offers.");
+    if(requestedKey!==key())throw Error("Your cart changed. Refresh offers.");
+    quote=data;quoteKey=requestedKey;render();return data;
+  }
+  byId("pmf-promo-apply").addEventListener("click",async()=>{try{error.textContent="";await refreshQuote();}catch(e){quote=null;render();error.textContent=e.message;}});
+  promoInput.addEventListener("input",()=>{quote=null;render();});
   async function checkout(){
     if(busy||!cartEnabled||!cart().length)return;
     busy=true;button.disabled=true;error.textContent="";button.textContent="Preparing your Square order…";
     try{
+      const previous=quote&&quoteKey===key()?quote.totalCents:null;
+      const current=await refreshQuote();
+      if(current.promotionName&&previous!==current.totalCents){error.textContent="Your offer has been applied. Review your new total, then continue to Square.";busy=false;button.textContent="Continue to Square Checkout";render();return;}
       const response=await fetch("/.netlify/functions/pmf-square-checkout",{
-        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cart:cart(),confirmPreorderShipping:preorderConfirm.checked})
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cart:cart(),confirmPreorderShipping:preorderConfirm.checked,promoCode:promoInput.value.trim(),expectedTotalCents:current.totalCents})
       });
       const data=await response.json();
       if(!response.ok||!data.url)throw Error(data.error||"Could not create checkout.");
