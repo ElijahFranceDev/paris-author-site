@@ -29,7 +29,7 @@ async function handler(e){
  if(b.action==="cost"){if(!validId(b.id))return fail(400,"Invalid title.");const products=await catalog.list(h,{tradeOnly:true,production:prod});if(!products.some(x=>x.id===b.id&&trade.eligible(x)))return fail(400,"Invalid trade title.");await h.setJSON("trade-costs/"+b.id,{...ops.costProfile(b),updatedAt:new Date().toISOString()});return ok({ok:true});}
  if(!validId(b.id))return fail(400,"Invalid order.");
  if(b.action==="quote"||b.action==="reserve"){
-  const order=await get(h,"wholesale-orders/"+b.id),meta=await get(h,"bookseller-order-meta/"+b.id);
+  const order=await get(h,"wholesale-orders/"+b.id),meta=await get(h,"bookseller-order-meta/"+b.id),invoice=await get(h,"trade-invoices/"+b.id);if(invoice?.status==="Issued"&&invoice.source==="legacy")return fail(409,"An issued Square invoice copy exists. Do not open a second payment workflow.");
   if(!order||order.archivedAt||!["Order received","Under review"].includes(order.status)||meta?.invoiceUrl)return fail(409,"Only open, uninvoiced wholesale requests can use this workflow.");
   const products=await catalog.list(h,{tradeOnly:true,production:prod}),costs={};for(const l of order.lines||[])costs[l.id]=await get(h,"trade-costs/"+l.id);
   const quote=ops.quote(order,products,costs,b);
