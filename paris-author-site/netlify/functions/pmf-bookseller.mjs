@@ -1,5 +1,6 @@
 import {toLegacyEvent,fromLegacyResponse} from "../lib/pmf-v2-bridge.mjs";
 import admin from "../lib/pmf-admin-auth.js";
+import tradeLedger from "../lib/pmf-trade-ledger.js";
 import auth from "../lib/pmf-bookseller-auth.js";
 import catalog from "../lib/pmf-store.js";
 import mail from "../lib/pmf-wholesale-email.js";
@@ -123,6 +124,7 @@ async function handler(e){
    if(!r||!requestStates.includes(b.status))return fail(400,"Invalid request or status.");
    const entry=await readVersion(h,"bookseller-requests/"+r.id);if(!entry||!await writeVersion(h,"bookseller-requests/"+r.id,{...entry.data,status:b.status,reply:clean(b.reply,2000),eventDate:clean(b.eventDate,40),updatedAt:now()},entry.etag))return fail(409,"Request changed; refresh and retry.");return ok({ok:true});
   }
+  if((b.action==="orderMeta"||b.action==="linkOrder")&&validId(b.id)&&catalog.isProductionDeploy(e)&&await tradeLedger.ready()&&await tradeLedger.get(b.id))return fail(409,"This order is managed in Wholesale Operations. Use that workflow rather than a second invoice or account association.");
   if(b.action==="orderMeta"){
    const o=validId(b.id)?await get(h,"wholesale-orders/"+b.id):null;
    if(!o)return fail(404,"Order not found.");
