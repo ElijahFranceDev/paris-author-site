@@ -30,3 +30,5 @@ Added authenticated one-per-order invoice drafts and immutable issued copies, li
 
 ## Simplified Square-first billing
 Added a read-only order summary with print / save as PDF for existing website and network orders. Author or explicitly linked active partner only. Original request price and quantities preserved, unknown prices clearly marked, no invented shipping/tax/payment information. No private notes, new invoice, payment, email, reservation or data mutation. Existing invoice copies retained in secondary author link. Browser's print dialog produces PDF; no server PDF file or attachment is stored.
+
+Order summary totals now support author-only saved shipping and sales tax in integer cents, explicit zero versus unknown, optimistic concurrency, partner read-only access and print preview. Reviewed ledger/issued invoice amounts override local entries and lock editing. No tax calculation, Square mutation or payment status inferred. Legacy local summary amounts must be manually matched to Square.
