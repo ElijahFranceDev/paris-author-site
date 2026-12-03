@@ -1,4 +1,5 @@
 import inventory from "../lib/pmf-inventory.js";
+import tradeLedger from "../lib/pmf-trade-ledger.js";
 import squareEvents from "../lib/pmf-square-webhook.js";
 const json=(status,body)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 export default async function handler(request){
@@ -30,6 +31,7 @@ export default async function handler(request){
     paymentId:p.id,orderId:p.order_id,locationId:p.location_id,
     amountCents:Number(p.amount_money?.amount),currency:p.amount_money?.currency
   });
+  if(result.ignored&&env==="production"&&await tradeLedger.ready()){const tradeResult=await tradeLedger.confirm(p);if(tradeResult.review)console.error("Trade payment requires review");}
   if(result.review)console.error("Square payment needs manual inventory review:",p.order_id);
   return json(200,{received:true});
  }catch(e){
