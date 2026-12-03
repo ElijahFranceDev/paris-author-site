@@ -15,6 +15,8 @@
  const loginPane=byId("admin-login"),workspace=byId("admin-workspace");
  function setAuthenticated(yes){loginPane.hidden=!!yes;workspace.hidden=!yes;document.dispatchEvent(new CustomEvent("pmf-auth",{detail:{authenticated:!!yes}}));}
  const field=(id)=>byId("product-"+id);
+ const setChannels=(published,mode)=>{field("published").checked=published;field("trade-visibility").value=mode;};
+ field("both").onclick=()=>setChannels(true,"auto");field("trade-only").onclick=()=>setChannels(false,"on");field("draft").onclick=()=>setChannels(false,"off");
  function reset(){
   byId("product-form").reset();field("id").value="";uploadedImageId="";stockRevision=null;
   byId("editor-heading").textContent="Add a product";
@@ -36,7 +38,7 @@
   field("description").value=p.description||"";field("shipping").value=p.shipping;
   field("track-stock").checked=!!p.trackStock;field("stock").value=p.stock||0;
   byId("stock-wrap").hidden=!p.trackStock;field("preorder").checked=!!p.preorder;field("coming-soon").checked=!!p.comingSoon;
-  field("square").value=p.squarePaymentUrl||"";field("published").checked=!!p.published;
+  field("square").value=p.squarePaymentUrl||"";setChannels(!!p.published,p.tradeVisibility||"auto");
   field("image").value="";uploadedImageId=p.imageId||"";
   byId("editor-heading").textContent="Edit product";
   if(p.imageUrl)imagePreview(p.imageUrl);
@@ -58,7 +60,7 @@
    const upper=el("div","pmf-admin-item-head");
    if(p.imageUrl){const img=el("img","pmf-thumb");img.src=p.imageUrl;img.alt="Cover for "+p.title;upper.append(img);}
    const info=el("div","pmf-admin-item-main");
-   info.append(el("h3","",p.title),el("p","pmf-muted",money(p.priceCents)+" · "+p.category+" · "+(p.published?"Published":"Draft")));
+   info.append(el("h3","",p.title),el("p","pmf-muted",money(p.priceCents)+" · "+p.category+" · "+(p.published?"Public bookstore":"Not in public bookstore")+" · "+(p.tradePublished?"Bookseller Direct":p.tradeVisibility==="on"?"Trade selected (not yet eligible)":"Not in Bookseller Direct")));
    if(p.scheduled)info.append(el("p","pmf-emphasis","Scheduled for "+new Date(p.publishAt).toLocaleString("en-US",{timeZone:"America/New_York"})+" Eastern"));
    if(p.preorder) info.append(el("p","pmf-emphasis","Preorder • checkout closed"));
    if(p.comingSoon)info.append(el("p","pmf-emphasis","Coming soon • checkout closed"));
@@ -67,10 +69,10 @@
    upper.append(info);card.append(upper);
    const buttons=el("div","pmf-actions");
    const edit=el("button","btn secondary","Edit");edit.type="button";edit.addEventListener("click",()=>selectProduct(p));
-   const archive=el("button","pmf-minor","Unpublish");archive.type="button";
+   const archive=el("button","pmf-minor","Unpublish public");archive.type="button";
    archive.disabled=!p.published;
    archive.addEventListener("click",async()=>{
-    if(!confirm("Unpublish "+p.title+" from the store?"))return;
+    if(!confirm("Unpublish "+p.title+" from the public bookstore? Automatic trade listings will also hide; independent trade listings remain."))return;
     archive.disabled=true;try{
       await api("pmf-admin-products",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"archive",id:p.id})});
       show("Product unpublished.");await loadProducts();
@@ -138,12 +140,12 @@
     description:field("description").value,shipping:field("shipping").value,
     trackStock:field("track-stock").checked,stock:Number(field("stock").value),
     preorder:field("preorder").checked,comingSoon:field("coming-soon").checked,squarePaymentUrl:field("square").value,
-    published:field("published").checked,imageId:uploadedImageId,inventoryVersion:stockRevision
+    published:field("published").checked,tradeVisibility:field("trade-visibility").value,imageId:uploadedImageId,inventoryVersion:stockRevision
   };
   button.disabled=true;button.textContent="Saving…";
   try{
    await api("pmf-admin-products",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"save",product:p})});
-   reset();await loadProducts();show("Product saved. Published items appear in the public store.");
+   reset();await loadProducts();show("Product saved. Publication channels update automatically.");
   }catch(err){show(err.message,true);}finally{button.disabled=false;button.textContent="Save Product";}
  });
  loadSession();
