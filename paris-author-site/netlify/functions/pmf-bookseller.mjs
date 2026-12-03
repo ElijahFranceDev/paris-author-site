@@ -23,6 +23,8 @@ function profile(raw){
  return p;
 }
 function httpsUrl(v,square=false){if(!v)return "";try{const u=new URL(v);if(u.protocol!=="https:"||u.username||u.password)throw Error();if(square&&!["square.link","square.site","squareup.com"].some(x=>u.hostname===x||u.hostname.endsWith("."+x)))throw Error();return u.href;}catch{throw Error("Enter a valid HTTPS "+(square?"Square ":"")+"link.");}}
+const readVersion=(h,k)=>h.getWithMetadata(k,{type:"json",consistency:"strong"});
+const writeVersion=async(h,k,value,etag)=>Boolean((await h.setJSON(k,value,{onlyIfMatch:etag})).modified);
 const withoutKey=p=>{const {keyHash,...rest}=p;return rest;};
 async function orderView(h,o){const x=await get(h,"bookseller-order-meta/"+o.id)||{};return {id:o.id,createdAt:o.createdAt,updatedAt:o.updatedAt,status:o.status,quantity:o.quantity,discount:o.discount,subtotalCents:o.subtotalCents,lines:o.lines,invoiceUrl:x.invoiceUrl||"",tracking:x.tracking||""};}
 async function handler(e){
@@ -61,9 +63,11 @@ async function handler(e){
   if(b.action==="profile"||b.action==="request"){
    if(!p)return fail(401,"Sign in to your bookseller account.");
    if(b.action==="profile"){
-    const updated={...p,contact:clean(b.contact,150),address:clean(b.address,500),updatedAt:now()};
+    const entry=await readVersion(h,"bookseller-partners/"+p.id);
+    if(!entry||entry.data.status!=="Active"||entry.data.keyHash!==p.keyHash)return fail(401,"Sign in again.");
+    const updated={...entry.data,contact:clean(b.contact,150),address:clean(b.address,500),updatedAt:now()};
     if(!updated.contact||!updated.address)return fail(400,"Contact and shipping address are required.");
-    await h.setJSON("bookseller-partners/"+p.id,updated);return ok({partner:auth.publicPartner(updated)});
+    if(!await writeVersion(h,"bookseller-partners/"+p.id,updated,entry.etag))return fail(409,"Profile changed. Refresh and retry.");return ok({partner:auth.publicPartner(updated)});
    }
    const type=b.type,title=clean(b.title,150),message=clean(b.message,2000);
    if(!requestTypes.includes(type)||!title||!message)return fail(400,"Enter a request subject and details.");
@@ -81,7 +85,7 @@ async function handler(e){
    const key=auth.issueKey(),id=b.action==="approve"?a.id:randomUUID();
    if(await get(h,"bookseller-partners/"+id))return fail(409,"Account already exists. Rotate the key instead.");
    const partner={...profile(a),id,status:"Active",keyHash:auth.digest(key),outreach:"Ready",notes:"",followUp:"",createdAt:now()};
-   await h.setJSON("bookseller-partners/"+id,partner);
+   if(!(await h.setJSON("bookseller-partners/"+id,partner,{onlyIfNew:true})).modified)return fail(409,"Account already created. Refresh and rotate if needed.");
    if(b.action==="approve")await h.setJSON("bookseller-applications/"+a.id,{...a,status:"Approved",partnerId:id});
    return ok({id,key});
   }
@@ -91,15 +95,16 @@ async function handler(e){
    await h.setJSON("bookseller-applications/"+a.id,{...a,status:"Declined"});return ok({ok:true});
   }
   if(b.action==="partnerUpdate"||b.action==="rotate"){
-   const a=validId(b.id)?await get(h,"bookseller-partners/"+b.id):null;
+   const entry=validId(b.id)?await readVersion(h,"bookseller-partners/"+b.id):null;
+   const a=entry?.data;
    if(!a)return fail(404,"Partner not found.");
    if(b.action==="rotate"){
-    const key=auth.issueKey();await h.setJSON("bookseller-partners/"+a.id,{...a,keyHash:auth.digest(key),updatedAt:now()});return ok({id:a.id,key});
+    const key=auth.issueKey();if(!await writeVersion(h,"bookseller-partners/"+a.id,{...a,keyHash:auth.digest(key),updatedAt:now()},entry.etag))return fail(409,"Account changed. Refresh and retry.");return ok({id:a.id,key});
    }
    if(!["Active","Suspended"].includes(b.status)||!outreach.includes(b.outreach))return fail(400,"Invalid status.");
    const followUp=clean(b.followUp,10);
    if(followUp&&!/^\d{4}-\d{2}-\d{2}$/.test(followUp))return fail(400,"Invalid follow-up date.");
-   await h.setJSON("bookseller-partners/"+a.id,{...a,status:b.status,outreach:b.outreach,notes:clean(b.notes,3000),followUp,updatedAt:now()});return ok({ok:true});
+   if(!await writeVersion(h,"bookseller-partners/"+a.id,{...a,status:b.status,outreach:b.outreach,notes:clean(b.notes,3000),followUp,updatedAt:now()},entry.etag))return fail(409,"Account changed. Refresh and retry.");return ok({ok:true});
   }
   if(b.action==="requestUpdate"){
    const r=validId(b.id)?await get(h,"bookseller-requests/"+b.id):null;
