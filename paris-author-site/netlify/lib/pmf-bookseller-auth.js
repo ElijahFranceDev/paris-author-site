@@ -20,6 +20,6 @@ async function session(event,h){
  return p;
 }
 function verifyKey(p,key){return Boolean(p?.status==="Active"&&/^[a-f0-9]{64}$/.test(key||"")&&equal(p.keyHash,digest(key)));}
-function publicPartner(p){return {id:p.id,organization:p.organization,contact:p.contact,email:p.email,address:p.address,kind:p.kind,status:p.status};}
+function publicPartner(p){return {id:p.id,organization:p.organization,contact:p.contact,email:p.email,address:p.address,kind:p.kind,status:p.status,businessTypes:p.businessTypes||[],methods:p.methods||["Direct wholesale"],approvedMethods:p.approvedMethods||["Direct wholesale","Ingram distribution"]};}
 const owns=(p,o)=>Boolean(p&&o&&o.partnerId===p.id);
 module.exports={validId,digest,ready,issueKey,cookie,clearCookie,session,verifyKey,publicPartner,owns,get};

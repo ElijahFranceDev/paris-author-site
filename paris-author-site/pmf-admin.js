@@ -15,6 +15,7 @@
  const loginPane=byId("admin-login"),workspace=byId("admin-workspace");
  function setAuthenticated(yes){loginPane.hidden=!!yes;workspace.hidden=!yes;document.dispatchEvent(new CustomEvent("pmf-auth",{detail:{authenticated:!!yes}}));}
  const field=(id)=>byId("product-"+id);
+ const metaFields=["isbn","series","genre","shortDescription","pageCount","publicationDate","distributionAvailability","fulfillmentTime","contentGuidance"];
  const setChannels=(published,mode)=>{field("published").checked=published;field("trade-visibility").value=mode;};
  field("both").onclick=()=>setChannels(true,"auto");field("trade-only").onclick=()=>setChannels(false,"on");field("draft").onclick=()=>setChannels(false,"off");
  function reset(){
@@ -35,7 +36,7 @@
   field("msrp").value=p.wholesaleMsrpCents==null?"":(p.wholesaleMsrpCents/100).toFixed(2);
   field("resale").value=p.wholesaleResaleCents==null?"":(p.wholesaleResaleCents/100).toFixed(2);
   field("sku").value=p.sku||"";field("author").value=p.author||"";
-  field("description").value=p.description||"";field("shipping").value=p.shipping;
+  field("description").value=p.description||"";for(const k of metaFields)field(k).value=p.tradeMetadata?.[k]??"";field("signedAvailable").checked=p.tradeMetadata?.signedAvailable===true;field("shipping").value=p.shipping;
   field("track-stock").checked=!!p.trackStock;field("stock").value=p.stock||0;
   byId("stock-wrap").hidden=!p.trackStock;field("preorder").checked=!!p.preorder;field("coming-soon").checked=!!p.comingSoon;
   field("square").value=p.squarePaymentUrl||"";setChannels(!!p.published,p.tradeVisibility||"auto");
@@ -137,7 +138,7 @@
     priceCents:Math.round(price*100),
     wholesaleMsrpCents:field("msrp").value===""?null:Math.round(Number(field("msrp").value)*100),
     wholesaleResaleCents:field("resale").value===""?null:Math.round(Number(field("resale").value)*100),sku:field("sku").value,author:field("author").value,
-    description:field("description").value,shipping:field("shipping").value,
+    description:field("description").value,tradeMetadata:{...Object.fromEntries(metaFields.map(k=>[k,field(k).value])),signedAvailable:field("signedAvailable").checked},shipping:field("shipping").value,
     trackStock:field("track-stock").checked,stock:Number(field("stock").value),
     preorder:field("preorder").checked,comingSoon:field("coming-soon").checked,squarePaymentUrl:field("square").value,
     published:field("published").checked,tradeVisibility:field("trade-visibility").value,imageId:uploadedImageId,inventoryVersion:stockRevision

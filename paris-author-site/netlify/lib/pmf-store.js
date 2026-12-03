@@ -2,6 +2,7 @@
 const crypto = require("node:crypto");
 const {visible}=require("./pmf-bookstore-release");
 const tradeVisibility=require("./pmf-trade-visibility");
+const network=require("./pmf-network");
 const {seedProductionCatalog}=require("./pmf-seed");
 const {seedAdditionalCatalog}=require("./pmf-expand-catalog");
 const {setReadyForSale}=require("./pmf-release-status");
@@ -51,6 +52,7 @@ function normalize(input,prior){
  return {
   id:prior?.id||uuid(),title,description,category,format,sku,
   author:str(input.author,120),priceCents:cents,shipping,
+  tradeMetadata:network.metadata(input.tradeMetadata||{},prior?.tradeMetadata||{}),
   wholesaleMsrpCents:optionalTradePrice(input.wholesaleMsrpCents===undefined?prior?.wholesaleMsrpCents:input.wholesaleMsrpCents),
   wholesaleResaleCents:optionalTradePrice(input.wholesaleResaleCents===undefined?prior?.wholesaleResaleCents:input.wholesaleResaleCents),
   trackStock:tracked,stock:tracked?stock:null,preorder,comingSoon,
@@ -101,7 +103,7 @@ const display=p=>({
   publishAt:p.publishAt||null,scheduled:p.published===true&&!!p.publishAt&&Date.parse(p.publishAt)>Date.now(),deletedAt:p.deletedAt||null,author:p.author,priceCents:p.priceCents,sku:p.sku,shipping:p.shipping,
   wholesaleMsrpCents:p.wholesaleMsrpCents??null,wholesaleResaleCents:p.wholesaleResaleCents??null,
   preorder:p.preorder,comingSoon:p.comingSoon===true,stock:p.trackStock?p.stock:null,trackStock:p.trackStock,published:p.published,
-  tradeVisibility:tradeVisibility.mode(p),tradePublished:tradeVisibility.tradeVisible(p),
+  tradeVisibility:tradeVisibility.mode(p),tradePublished:tradeVisibility.tradeVisible(p),tradeMetadata:network.metadata({},p.tradeMetadata||{}),
   squarePaymentUrl:p.squarePaymentUrl,
   imageUrl:p.imageId?"/.netlify/functions/pmf-store-image?id="+encodeURIComponent(p.imageId):(p.imagePath||null),
   imageId:p.imageId,inventoryVersion:p.inventoryVersion??null,createdAt:p.createdAt,updatedAt:p.updatedAt,

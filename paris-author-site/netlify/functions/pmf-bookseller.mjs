@@ -3,12 +3,13 @@ import admin from "../lib/pmf-admin-auth.js";
 import auth from "../lib/pmf-bookseller-auth.js";
 import catalog from "../lib/pmf-store.js";
 import mail from "../lib/pmf-wholesale-email.js";
+import network from "../lib/pmf-network.js";
 import {randomUUID} from "node:crypto";
 const {get,validId}=auth;
 const now=()=>new Date().toISOString();
 const clean=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
 const outreach=["Sent","Replied","Follow-up Needed","Not a Fit","Waitlisted","Ready"];
-const requestTypes=["Event","Preorder interest","Support"];
+const requestTypes=network.REQUESTS;
 const requestStates=["New","In review","Resolved","Declined"];
 const fail=(status,error)=>admin.json(status,{error});
 const ok=(data,headers={})=>admin.json(200,data,headers);
@@ -20,7 +21,7 @@ async function all(h,prefix){
 function profile(raw){
  const p={organization:clean(raw.organization,150),contact:clean(raw.contact,150),email:clean(raw.email,254).toLowerCase(),address:clean(raw.address,500),kind:clean(raw.kind,30)};
  if(!p.organization||!p.contact||!mail.validEmail(p.email)||!p.address||!["Bookstore","Library","Other retailer"].includes(p.kind))throw Error("Enter organization, contact, business email, address and organization type.");
- return p;
+ return {...p,...network.profileExtras(raw)};
 }
 function httpsUrl(v,square=false){if(!v)return "";try{const u=new URL(v);if(u.protocol!=="https:"||u.username||u.password)throw Error();if(square&&!["square.link","square.site","squareup.com"].some(x=>u.hostname===x||u.hostname.endsWith("."+x)))throw Error();return u.href;}catch{throw Error("Enter a valid HTTPS "+(square?"Square ":"")+"link.");}}
 const readVersion=(h,k)=>h.getWithMetadata(k,{type:"json",consistency:"strong"});
@@ -49,7 +50,7 @@ async function handler(e){
   if(b.action==="logout")return ok({partner:null},{"Set-Cookie":auth.clearCookie()});
   if(b.action==="apply"){
    if(b.website)return fail(400,"Invalid request.");
-   const a={...profile(b),id:randomUUID(),status:"Pending",createdAt:now()};
+   const a={...profile(b),id:randomUUID(),status:"Pending Review",createdAt:now()};
    await h.setJSON("bookseller-applications/"+a.id,a);
    return ok({reference:a.id});
   }
@@ -71,27 +72,38 @@ async function handler(e){
    }
    const type=b.type,title=clean(b.title,150),message=clean(b.message,2000);
    if(!requestTypes.includes(type)||!title||!message)return fail(400,"Enter a request subject and details.");
-   const r={id:randomUUID(),partnerId:p.id,organization:p.organization,type,title,message,status:"New",createdAt:now()};
+   const r={id:randomUUID(),partnerId:p.id,organization:p.organization,type,title,message,eventType:network.EVENTS.includes(b.eventType)?b.eventType:"",status:"New",thread:[],createdAt:now()};
    await h.setJSON("bookseller-requests/"+r.id,r);return ok({reference:r.id});
   }
+  if(b.action==="threadMessage"){
+   const key="bookseller-requests/"+b.id,entry=validId(b.id)?await readVersion(h,key):null,r=entry?.data,message=clean(b.message,2000);
+   if(!r||(!isAdmin&&(!p||p.id!==r.partnerId)))return fail(404,"Request not found.");
+   if(!message)return fail(400,"Enter a message.");if((r.thread||[]).length>=100)return fail(409,"Thread limit reached; start another request.");
+   if(!await writeVersion(h,key,{...r,thread:[...(r.thread||[]),{role:isAdmin?"Author":"Bookseller",message,at:now()}],updatedAt:now()},entry.etag))return fail(409,"Thread changed; refresh and retry.");return ok({ok:true});
+  }
   if(!isAdmin)return fail(401,"Author sign-in required.");
+  if(b.action==="applicationStatus"){
+   const key="bookseller-applications/"+b.id,entry=validId(b.id)?await readVersion(h,key):null,a=entry?.data;
+   if(!a||a.status==="Approved"||!network.APPLICATION.includes(b.status))return fail(400,"Invalid application status.");
+   if(!await writeVersion(h,key,{...a,status:b.status,reviewNotes:clean(b.reviewNotes,2000),updatedAt:now()},entry.etag))return fail(409,"Application changed.");return ok({ok:true});
+  }
   if(b.action==="approve"||b.action==="createPartner"){
    let a;
    if(b.action==="approve"){
     a=validId(b.id)?await get(h,"bookseller-applications/"+b.id):null;
-    if(!a||a.status!=="Pending")return fail(409,"Application is not pending.");
+    if(!a||!["Pending","Pending Review","Additional Information Required","Waitlisted"].includes(a.status))return fail(409,"Application is not pending.");
    }else a=profile(b);
    if(!auth.ready())return fail(503,"Configure the existing session secret first.");
    const key=auth.issueKey(),id=b.action==="approve"?a.id:randomUUID();
    if(await get(h,"bookseller-partners/"+id))return fail(409,"Account already exists. Rotate the key instead.");
-   const partner={...profile(a),id,status:"Active",keyHash:auth.digest(key),outreach:"Ready",notes:"",followUp:"",createdAt:now()};
+   const partner={...profile(a),id,status:"Active",approvedMethods:["Direct wholesale","Ingram distribution"],keyHash:auth.digest(key),outreach:"Ready",notes:"",followUp:"",createdAt:now()};
    if(!(await h.setJSON("bookseller-partners/"+id,partner,{onlyIfNew:true})).modified)return fail(409,"Account already created. Refresh and rotate if needed.");
    if(b.action==="approve")await h.setJSON("bookseller-applications/"+a.id,{...a,status:"Approved",partnerId:id});
    return ok({id,key});
   }
   if(b.action==="decline"){
    const a=validId(b.id)?await get(h,"bookseller-applications/"+b.id):null;
-   if(!a||a.status!=="Pending")return fail(409,"Application is not pending.");
+   if(!a||!["Pending","Pending Review","Additional Information Required","Waitlisted"].includes(a.status))return fail(409,"Application is not pending.");
    await h.setJSON("bookseller-applications/"+a.id,{...a,status:"Declined"});return ok({ok:true});
   }
   if(b.action==="partnerUpdate"||b.action==="rotate"){
@@ -101,15 +113,15 @@ async function handler(e){
    if(b.action==="rotate"){
     const key=auth.issueKey();if(!await writeVersion(h,"bookseller-partners/"+a.id,{...a,keyHash:auth.digest(key),updatedAt:now()},entry.etag))return fail(409,"Account changed. Refresh and retry.");return ok({id:a.id,key});
    }
-   if(!["Active","Suspended"].includes(b.status)||!outreach.includes(b.outreach))return fail(400,"Invalid status.");
+   if(!["Active","Suspended","Inactive"].includes(b.status)||!outreach.includes(b.outreach))return fail(400,"Invalid status.");
    const followUp=clean(b.followUp,10);
    if(followUp&&!/^\d{4}-\d{2}-\d{2}$/.test(followUp))return fail(400,"Invalid follow-up date.");
-   if(!await writeVersion(h,"bookseller-partners/"+a.id,{...a,status:b.status,outreach:b.outreach,notes:clean(b.notes,3000),followUp,updatedAt:now()},entry.etag))return fail(409,"Account changed. Refresh and retry.");return ok({ok:true});
+   if(!await writeVersion(h,"bookseller-partners/"+a.id,{...a,status:b.status,approvedMethods:network.select(b.approvedMethods??a.approvedMethods??["Direct wholesale","Ingram distribution"],network.METHODS).filter(x=>x==="Direct wholesale"||x==="Ingram distribution"),outreach:b.outreach,notes:clean(b.notes,3000),followUp,updatedAt:now()},entry.etag))return fail(409,"Account changed. Refresh and retry.");return ok({ok:true});
   }
   if(b.action==="requestUpdate"){
    const r=validId(b.id)?await get(h,"bookseller-requests/"+b.id):null;
    if(!r||!requestStates.includes(b.status))return fail(400,"Invalid request or status.");
-   await h.setJSON("bookseller-requests/"+r.id,{...r,status:b.status,reply:clean(b.reply,2000),updatedAt:now()});return ok({ok:true});
+   const entry=await readVersion(h,"bookseller-requests/"+r.id);if(!entry||!await writeVersion(h,"bookseller-requests/"+r.id,{...entry.data,status:b.status,reply:clean(b.reply,2000),eventDate:clean(b.eventDate,40),updatedAt:now()},entry.etag))return fail(409,"Request changed; refresh and retry.");return ok({ok:true});
   }
   if(b.action==="orderMeta"){
    const o=validId(b.id)?await get(h,"wholesale-orders/"+b.id):null;
