@@ -14,7 +14,7 @@ async function handler(e){
  if(!a&&!p)return fail(401,"Sign in required.");
  const id=e.queryStringParameters?.id;if(!validId(id))return fail(400,"Invalid order reference.");
  const o=await get(h,"wholesale-orders/"+id);if(!o||(!a&&!auth.owns(p,o)))return fail(404,"Order not found.");
- const prod=catalog.isProductionDeploy(e),r=prod&&await ledger.ready()?await ledger.get(id):null;
+ const prod=catalog.isProductionDeploy(e);if(prod&&!await ledger.ready())return fail(503,"Wholesale financial ledger unavailable. Billing is paused until it can be checked.");const r=prod?await ledger.get(id):null;
  if(r&&(!a&&r.partner_id!==p.id))return fail(404,"Order not found.");
  const meta=await get(h,"bookseller-order-meta/"+id),key="trade-invoices/"+id,entry=await h.getWithMetadata(key,{type:"json",consistency:"strong"}),d=entry?.data||null;
  if(e.httpMethod==="GET"){if(!a)return ok({invoice:d?.status==="Issued"?billing.view(d,o,r,meta):null});const source=billing.paymentSource(o,r,meta);return ok({invoice:billing.view(d,o,r,meta),order:{id:o.id,organization:o.organization,createdAt:o.createdAt,status:o.status,lines:(r?.quote?.lines||o.lines||[]).map(l=>({title:l.title,format:l.format,quantity:l.quantity,unitCents:l.unitCents})),subtotalCents:r?.quote?.subtotalCents??o.subtotalCents,shippingCents:r?.quote?.shippingChargeCents??null,taxCents:r?.quote?.taxCents??null,source:source.source,hasPayment:!!source.url||source.verifiedPaid,archived:!!o.archivedAt}});}
