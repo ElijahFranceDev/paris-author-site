@@ -128,7 +128,8 @@ async function handler(e){
   if(b.action==="orderMeta"){
    const o=validId(b.id)?await get(h,"wholesale-orders/"+b.id):null;
    if(!o)return fail(404,"Order not found.");
-   await h.setJSON("bookseller-order-meta/"+o.id,{invoiceUrl:httpsUrl(clean(b.invoiceUrl,2000),true),tracking:clean(b.tracking,300),updatedAt:now()});
+   const invoiceUrl=httpsUrl(clean(b.invoiceUrl,2000),true),invoice=await get(h,"trade-invoices/"+o.id);if(invoice?.status==="Issued"&&invoice.source==="legacy"&&invoice.issuedUrl!==invoiceUrl)return fail(409,"An issued billing copy is attached to the existing Square record. Reconcile before changing that link.");
+   await h.setJSON("bookseller-order-meta/"+o.id,{invoiceUrl,tracking:clean(b.tracking,300),updatedAt:now()});
    return ok({ok:true});
   }
   if(b.action==="linkOrder"){

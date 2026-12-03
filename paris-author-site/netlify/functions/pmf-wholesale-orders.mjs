@@ -19,7 +19,7 @@ async function handler(e){
   if((e.body||"").length>24000)return auth.json(413,{error:"Request too large."});
   let raw;try{raw=JSON.parse(e.body||"{}");}catch{return auth.json(400,{error:"Invalid request."});}
   if(!raw||typeof raw!=="object")return auth.json(400,{error:"Invalid request."});
-  if(actions.includes(raw.action)){const denied=auth.reject(e);if(denied)return denied;if(catalog.validId(raw.id)&&catalog.isProductionDeploy(e)&&await tradeLedger.ready()&&await tradeLedger.get(raw.id))return auth.json(409,{error:"This order is managed in Wholesale Operations. Do not change its status or archive it here."});try{return auth.json(200,await changeOrder(handle,raw,{validId:catalog.validId}));}catch(err){if(err instanceof OrderActionError)return auth.json(err.status,{error:err.message});throw err;}}
+  if(actions.includes(raw.action)){const denied=auth.reject(e);if(denied)return denied;if(raw.action==="delete"&&catalog.validId(raw.id)&&(await handle.get("trade-invoices/"+raw.id,{type:"json",consistency:"strong"})))return auth.json(409,{error:"Orders with billing records must be retained."});if(catalog.validId(raw.id)&&catalog.isProductionDeploy(e)&&await tradeLedger.ready()&&await tradeLedger.get(raw.id))return auth.json(409,{error:"This order is managed in Wholesale Operations. Do not change its status or archive it here."});try{return auth.json(200,await changeOrder(handle,raw,{validId:catalog.validId}));}catch(err){if(err instanceof OrderActionError)return auth.json(err.status,{error:err.message});throw err;}}
   if(raw.action!==undefined)return auth.json(400,{error:"Invalid order action."});
   if(raw.website)return auth.json(400,{error:"Invalid request."});
   const partner=raw.partnerOrder===true?await partnerAuth.session(e,handle):null;
