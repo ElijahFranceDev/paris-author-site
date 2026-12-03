@@ -23,13 +23,14 @@ async function handler(e){
   if(raw.website)return auth.json(400,{error:"Invalid request."});
   const partner=raw.partnerOrder===true?await partnerAuth.session(e,handle):null;
   if(raw.partnerOrder===true&&!partner)return auth.json(401,{error:"Sign in again before submitting a partner order."});
+  if(partner&&!(partner.approvedMethods??["Direct wholesale"]).includes("Direct wholesale"))return auth.json(403,{error:"Direct wholesale is not approved for this account."});
   const organization=partner?.organization||clean(raw.organization,150),contact=partner?.contact||clean(raw.contact,150),email=partner?.email||clean(raw.email,254),address=partner?.address||clean(raw.address,500),notes=clean(raw.notes,1000);
   if(!organization||!contact||!address||!mail.validEmail(email))return auth.json(400,{error:"Enter your organization, contact, email and shipping address."});
   if(!Array.isArray(raw.items)||!raw.items.length||raw.items.length>100)return auth.json(400,{error:"Choose eligible titles."});
   const products=await catalog.list(handle,{...(raw.channel==="bookseller"?{tradeOnly:true}:{classicTradeOnly:true}),production:catalog.isProductionDeploy(e)}),byId=new Map(products.filter(trade.eligible).map(p=>[p.id,p])),seen=new Set(),items=[];
   for(const i of raw.items){if(!i||!byId.has(i.id)||seen.has(i.id)||!Number.isSafeInteger(i.quantity)||i.quantity<1||i.quantity>10000)return auth.json(400,{error:"Invalid title or quantity."});seen.add(i.id);const p=byId.get(i.id);items.push({id:p.id,title:p.title,format:p.format,sku:p.sku,quantity:i.quantity,wholesaleMsrpCents:p.wholesaleMsrpCents??null,wholesaleResaleCents:p.wholesaleResaleCents??null});}
   const q=trade.quote(items);if(q.quantity>10000)return auth.json(400,{error:"Order limit is 10,000 copies per request."});
-  const id=randomUUID(),now=new Date().toISOString(),order={id,...(partner?{partnerId:partner.id}:{}),organization,contact,email,address,notes,...q,status:states[0],createdAt:now,updatedAt:now};
+  const id=randomUUID(),now=new Date().toISOString(),order={id,...(partner?{partnerId:partner.id}:{}),organization,contact,email,address,notes,purchaseOrder:clean(raw.purchaseOrder,100),...q,status:states[0],createdAt:now,updatedAt:now};
   await handle.setJSON("wholesale-orders/"+id,order);
   // Never reject or duplicate a successfully stored request because email failed.
   let notification={owner:"failed",customer:"failed"};
