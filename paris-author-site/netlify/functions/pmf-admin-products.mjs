@@ -17,7 +17,7 @@ const legacyHandler=async(event)=>{
      if(!validId(body.id))return auth.json(400,{error:"Invalid product ID."});
      const previous=await handle.get("products/"+body.id,{type:"json",consistency:"strong"});
      if(!previous)return auth.json(404,{error:"Product not found"});
-     const archived={...previous,published:false,publishAt:null,deletedAt:body.action==="delete"?new Date().toISOString():(body.action==="restore"?null:previous.deletedAt||null),updatedAt:new Date().toISOString()};
+     const archived={...previous,published:false,tradeVisibility:body.action==="archive"?(previous.tradeVisibility==="on"?"on":previous.tradeVisibility||"auto"):"off",publishAt:body.action==="archive"&&previous.tradeVisibility==="on"?previous.publishAt||null:null,deletedAt:body.action==="delete"?new Date().toISOString():(body.action==="restore"?null:previous.deletedAt||null),updatedAt:new Date().toISOString()};
      await handle.setJSON("products/"+body.id,archived);
      return auth.json(200,{product:display(archived)});
    }
