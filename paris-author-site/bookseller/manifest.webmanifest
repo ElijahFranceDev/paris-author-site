@@ -1,1 +1,31 @@
-{"id":"/bookseller/","name":"P.M. France Bookseller Partnership Network","short_name":"Bookseller Direct","start_url":"/bookseller/","scope":"/bookseller/","display":"standalone","background_color":"#f4f0e8","theme_color":"#191816","icons":[{"src":"./brand.jpg","sizes":"192x192","type":"image/jpeg","purpose":"any"},{"src":"./brand-512.svg","sizes":"512x512","type":"image/svg+xml","purpose":"any"},{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{
+  "id": "/bookseller/",
+  "name": "P.M. France Bookseller Partnership Network",
+  "short_name": "PMF Bookseller",
+  "start_url": "/bookseller/",
+  "scope": "/bookseller/",
+  "display": "standalone",
+  "background_color": "#f4f0e8",
+  "theme_color": "#191816",
+  "icons": [
+    {
+      "src": "./brand.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "./brand-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "description": "Independent Together. Wholesale ordering, bookseller partnerships and event planning."
+}
