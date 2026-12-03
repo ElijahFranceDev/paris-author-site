@@ -24,3 +24,9 @@
 
 [functions."pmf-reconcile-checkouts"]
   node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/bookseller/directory.html"
+  to = "/bookstores.html"
+  status = 301
+  force = true

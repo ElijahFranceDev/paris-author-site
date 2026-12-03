@@ -21,7 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <a href="pm-france.html">About P.M. France</a>
           <a href="verravism.html">Verravism Knowledge Center</a>
           <a href="books.html">Books</a>
-          <a href="bookstores.html">Bookstores</a>
+          <a href="bookstores.html">Find a Bookstore</a>
           <a href="wholesale.html">Wholesale Orders</a>
           <a href="birthday.html">21 on the 21st · Birthday Gift</a>
           <a href="cart.html" id="pmf-cart-nav" style="display:none">Shopping Cart (<span data-pmf-cart-count>0</span>)</a>
