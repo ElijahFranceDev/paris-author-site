@@ -41,7 +41,7 @@ async function handler(e){
     const [partners,applications,requests,orders,resources]=await Promise.all(["bookseller-partners/","bookseller-applications/","bookseller-requests/","wholesale-orders/","bookseller-resources/"].map(x=>all(h,x)));
     return ok({partners:partners.map(withoutKey),applications,requests,orders:await Promise.all(orders.map(async o=>({...await orderView(h,o),organization:o.organization,email:o.email,partnerId:o.partnerId||null}))),resources});
    }
-   if(mode==="resources")return ok({resources:(await all(h,"bookseller-resources/")).filter(r=>r.published)});
+   if(mode==="resources"){if(!p&&!isAdmin)return fail(401,"Approved bookseller sign-in required.");return ok({resources:(await all(h,"bookseller-resources/")).filter(r=>r.published)});}
    if(!p)return ok({partner:null,orders:[],requests:[]});
    const orders=(await all(h,"wholesale-orders/")).filter(o=>auth.owns(p,o));
    return ok({partner:auth.publicPartner(p),orders:await Promise.all(orders.map(o=>orderView(h,o))),requests:(await all(h,"bookseller-requests/")).filter(r=>r.partnerId===p.id).map(({internalNotes,...r})=>r)});

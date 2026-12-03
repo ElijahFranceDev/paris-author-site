@@ -22,7 +22,7 @@ async function handler(e){
   if(raw.action!==undefined)return auth.json(400,{error:"Invalid order action."});
   if(raw.website)return auth.json(400,{error:"Invalid request."});
   const partner=raw.partnerOrder===true?await partnerAuth.session(e,handle):null;
-  if(raw.partnerOrder===true&&!partner)return auth.json(401,{error:"Sign in again before submitting a partner order."});
+  if((raw.channel==="bookseller"||raw.partnerOrder===true)&&!partner)return auth.json(401,{error:"Sign in again before submitting a partner order."});
   if(partner&&!(partner.approvedMethods??["Direct wholesale"]).includes("Direct wholesale"))return auth.json(403,{error:"Direct wholesale is not approved for this account."});
   const organization=partner?.organization||clean(raw.organization,150),contact=partner?.contact||clean(raw.contact,150),email=partner?.email||clean(raw.email,254),address=partner?.address||clean(raw.address,500),notes=clean(raw.notes,1000);
   if(!organization||!contact||!address||!mail.validEmail(email))return auth.json(400,{error:"Enter your organization, contact, email and shipping address."});
