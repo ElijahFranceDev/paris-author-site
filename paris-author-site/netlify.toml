@@ -24,3 +24,15 @@
 
 [functions."pmf-reconcile-checkouts"]
   node_bundler = "esbuild"
+
+# Retired reader-facing directory route; keep old links working.
+[[redirects]]
+  from = "/bookseller/directory.html"
+  to = "/bookstores.html"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/bookseller/directory"
+  to = "/bookstores.html"
+  status = 301
+  force = true
