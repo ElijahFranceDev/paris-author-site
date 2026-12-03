@@ -46,7 +46,7 @@ function orderCard(o){
  totals.append(node("p","Shipping and applicable taxes are finalized on the Square invoice.","trade-muted"));items.append(totals);a.append(items);
  const notifications=node("section",undefined,"trade-order-section");notifications.append(node("h4","Email notifications"));
  const notices=node("div",undefined,"trade-details");notices.append(block("Author alert",emailState(o.notification?.owner)),block("Bookstore confirmation",emailState(o.notification?.customer)));notifications.append(notices);a.append(notifications);
- const controls=node("div",undefined,"trade-order-controls");
+ const controls=node("div",undefined,"trade-order-controls");const summary=node("a","Order summary / PDF","btn secondary");summary.href="/bookseller/order-summary.html?mode=admin&id="+encodeURIComponent(o.id);summary.target="_blank";summary.rel="noopener noreferrer";controls.append(summary);
  if(o.archivedAt){
   controls.append(node("p","Archived "+new Date(o.archivedAt).toLocaleString(),"trade-muted"),actionButton("Restore order",o,"restore"));
   if(terminal(o)){const del=actionButton("Delete permanently",o,"delete","Permanently delete this archived order for "+o.organization+"? This cannot be undone. Keep completed sales records for accounting. Square records and stock are unchanged.");del.classList.add("trade-delete");controls.append(del);}
