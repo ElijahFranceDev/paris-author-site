@@ -30,3 +30,40 @@
   to = "/bookstores.html"
   status = 301
   force = true
+
+# Retired detail routes: keep existing external links useful without duplicate pages.
+[[redirects]]
+  from = "/quiet-days.html"
+  to = "/books.html?product=The%20Quiet%20Days"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/smile-for-me.html"
+  to = "/books.html?product=Smile%20For%20Me"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/if-love.html"
+  to = "/books.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/summer-kings.html"
+  to = "/books.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/paris-author-site/*"
+  to = "/books.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/paris-site-backup-v1/*"
+  to = "/books.html"
+  status = 301
+  force = true

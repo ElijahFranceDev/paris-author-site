@@ -89,7 +89,7 @@ async function list(storeHandle,{publicOnly=false,tradeOnly=false,classicTradeOn
     for(const b of response.blobs||[]){
       if(items.length>=500) break;
       const value=await storeHandle.get(b.key,{type:"json",consistency:"strong"});
-      if(value && (includeDeleted||!value.deletedAt) && (!publicOnly||visible(value)) && (!tradeOnly||tradeVisibility.tradeVisible(value)) && (!classicTradeOnly||tradeVisibility.classicVisible(value)))items.push(value);
+      if(value && (!(publicOnly||tradeOnly||classicTradeOnly)||! /^(?:if love could talk|summer kings)(?:\b|$)/i.test(String(value.title||"").trim())) && (includeDeleted||!value.deletedAt) && (!publicOnly||visible(value)) && (!tradeOnly||tradeVisibility.tradeVisible(value)) && (!classicTradeOnly||tradeVisibility.classicVisible(value)))items.push(value);
     }
     if(items.length>=500)break;
     cursor=response.cursor||undefined;

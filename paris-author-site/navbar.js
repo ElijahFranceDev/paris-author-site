@@ -22,11 +22,11 @@ document.addEventListener("DOMContentLoaded", () => {
           <a href="verravism.html">Verravism Knowledge Center</a>
           <a href="books.html">Books</a>
           <a href="bookstores.html">Find a Bookstore</a>
-          <a href="wholesale.html">Wholesale Orders</a>
+          <a href="wholesale.html">Bookseller Partnerships</a>
           <a href="birthday.html">21 on the 21st · Birthday Gift</a>
           <a href="cart.html" id="pmf-cart-nav" style="display:none">Shopping Cart (<span data-pmf-cart-count>0</span>)</a>
-          <a href="smile-for-me.html">Smile For Me</a>
-          <a href="quiet-days.html">The Quiet Days</a>
+
+
           <a href="events.html">Events & Signings</a>
           <a href="preorder.html">Preorders</a>
           <a href="newsletter.html">Reader List</a>

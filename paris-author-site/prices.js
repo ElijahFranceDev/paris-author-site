@@ -4,16 +4,6 @@ const SITE_PRICES = {
       id: "quiet-days",
       title: "The Quiet Days",
       price: 28.99
-    },
-    ifLove: {
-      id: "if-love",
-      title: "If Love Could Talk",
-      price: 15.99
-    },
-    summerKings: {
-      id: "summer-kings",
-      title: "Summer Kings",
-      price: 25.99
     }
   },
 
@@ -39,14 +29,6 @@ function loadSitePrices() {
 
     if (key === "quiet-days") {
       el.textContent = formatPrice(SITE_PRICES.books.quietDays.price);
-    }
-
-    if (key === "if-love") {
-      el.textContent = formatPrice(SITE_PRICES.books.ifLove.price);
-    }
-
-    if (key === "summer-kings") {
-      el.textContent = formatPrice(SITE_PRICES.books.summerKings.price);
     }
 
     if (key === "house") {
