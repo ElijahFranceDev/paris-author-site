@@ -635,3 +635,7 @@ body.thriller-home::before {
 @media(max-width:900px){.calm-doors{grid-template-columns:repeat(2,minmax(0,1fr));}.writer-layout{align-items:flex-start;flex-direction:column;}}
 @media(max-width:480px){.calm-doors{grid-template-columns:1fr;}.calm-door{min-height:200px;border-radius:40px 40px 14px 14px;}.calm-number{margin-top:5px;}.writer-layout{padding:22px;}}
 @media(prefers-reduced-motion:reduce){.calm-door{transition:none;}.calm-door:hover{transform:none;}}
+
+/* Local approved photography and cover: preserve their natural proportions. */
+.xmiss-feature{aspect-ratio:690/1121;}
+.author-portrait img{height:auto;max-height:none;aspect-ratio:1199/1312;object-fit:cover;}

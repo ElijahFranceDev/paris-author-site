@@ -37,6 +37,9 @@
     .official-links h2{font-family:var(--serif);font-size:clamp(2rem,4vw,3.5rem);margin-bottom:12px}
     .official-links p{color:var(--muted);line-height:1.75;margin-bottom:22px;max-width:760px}
     .official-link-row{display:flex;gap:12px;flex-wrap:wrap}
+    .identity-photo{align-self:start;min-height:0;}.identity-photo img{width:100%;height:auto;display:block;}.identity-photo:after{pointer-events:none;}
+    .official-links.editorial-profile{display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:30px;align-items:center;}.editorial-profile>img{display:block;width:100%;height:auto;border-radius:16px;}.editorial-profile .official-link-row{margin-top:18px;}
+    @media(max-width:650px){.official-links.editorial-profile{grid-template-columns:1fr;}.editorial-profile>img{max-width:320px;margin-inline:auto;}}
     @media(max-width:800px){.identity-grid{grid-template-columns:1fr}.identity-mark{min-height:330px}.author-facts,.catalog-strip{grid-template-columns:1fr}}
   </style>
   <script type="application/ld+json">
@@ -82,7 +85,7 @@
 
 <main class="section page-shell">
   <section class="identity-grid">
-    <div class="identity-mark" aria-label="P.M. France author monogram"><strong>PMF</strong></div>
+    <div class="identity-mark identity-photo"><img src="images/author-profile.jpg" width="1122" height="1402" alt="Studio portrait of P.M. France" decoding="async"></div>
     <div class="identity-copy">
       <div class="kicker">One Author. Two Publishing Names.</div>
       <h2>The name changed. The stories got darker.</h2>
@@ -112,14 +115,15 @@
         <p>A psychological horror and thriller novel about grief, memory, unease, and the kind of calm that begins to feel unnatural.</p>
       </a>
       <a class="catalog-card" href="books.html?product=Smile%20For%20Me">
-        <small>Coming Soon as P.M. France</small>
+        <small>Published as P.M. France</small>
         <h3>Smile For Me</h3>
         <p>A psychological thriller following Simone Reed as evidence, perception, obsession, and reality begin refusing to stay separate.</p>
       </a>
     </div>
   </section>
 
-  <section class="official-links">
+  <section class="official-links editorial-profile">
+    <img src="images/author-editorial.jpg" width="1199" height="1312" alt="Seated editorial portrait of P.M. France" loading="lazy" decoding="async"><div>
     <div class="kicker">Official Profiles</div>
     <h2>Follow P.M. France</h2>
     <p>These are official P.M. France author profiles connected to this website and catalog.</p>
@@ -127,6 +131,7 @@
       <a class="btn primary" href="https://www.instagram.com/officialpmfrance/" target="_blank" rel="me noopener noreferrer">Instagram</a>
       <a class="btn secondary" href="https://www.tiktok.com/@pmfrance" target="_blank" rel="me noopener noreferrer">TikTok</a>
       <a class="btn secondary" href="https://www.facebook.com/share/1FuB5kNJG7/?mibextid=wwXIfr" target="_blank" rel="me noopener noreferrer">Facebook</a>
+    </div>
     </div>
   </section>
 </main>
