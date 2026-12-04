@@ -639,3 +639,42 @@ body.thriller-home::before {
 /* Local approved photography and cover: preserve their natural proportions. */
 .xmiss-feature{aspect-ratio:690/1121;}
 .author-portrait img{height:auto;max-height:none;aspect-ratio:1199/1312;object-fit:cover;}
+
+/* Calm Universe: four physical thresholds. Scoped to this section only. */
+.calm-universe .calm-shell{width:min(92%,1240px);max-width:100%;box-sizing:border-box;}
+.calm-universe .calm-atmosphere{background:radial-gradient(ellipse at 50% 65%,#a3313420,transparent 58%),repeating-linear-gradient(90deg,transparent 0 119px,#c7a38b08 120px 121px,transparent 122px 240px);}
+.calm-universe .calm-doors{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,2.4vw,32px);align-items:stretch;margin-inline:auto;max-width:1160px;}
+.calm-universe .calm-door{--door-dark:#241e1c;--door-light:#685247;--door-mid:#3a302c;--door-trim:#826a54;--door-glow:#d29c65;--door-room:#493328;display:flex;align-items:center;min-width:0;min-height:0;text-align:center;background:none;border:0;border-radius:8px;padding:10px 4px 20px;box-shadow:none;transform:none;color:#f2e8e2;}
+.calm-universe .calm-door--perception{--door-dark:#171d22;--door-light:#56636a;--door-mid:#303c43;--door-trim:#809091;--door-glow:#a7d4d9;--door-room:#2f4953;}
+.calm-universe .calm-door--connection{--door-dark:#201b26;--door-light:#60536b;--door-mid:#3a3143;--door-trim:#89788d;--door-glow:#bf99de;--door-room:#4a315b;}
+.calm-universe .calm-door--secrets{--door-dark:#291013;--door-light:#7e3437;--door-mid:#4b1b20;--door-trim:#9b6861;--door-glow:#ff8055;--door-room:#7d231c;}
+.calm-universe .calm-doorway{position:relative;isolation:isolate;display:block;width:100%;max-width:220px;aspect-ratio: .61;margin:0 auto 26px;perspective:850px;overflow:visible;}
+.calm-universe .calm-doorway::before{content:"";position:absolute;inset:-10% -18% -4%;z-index:-1;background:radial-gradient(ellipse at 50% 58%,var(--door-room),transparent 68%);opacity:.5;transition:opacity .6s;}
+.calm-universe .calm-door-casing{position:absolute;inset:0 4% 5%;border-radius:50% 50% 3px 3px / 24% 24% 3px 3px;padding:11px;background:linear-gradient(90deg,#080708,var(--door-trim) 3%,var(--door-dark) 9%,var(--door-light) 48%,var(--door-dark) 91%,var(--door-trim) 97%,#080708);border:1px solid var(--door-trim);box-shadow:0 10px 24px #000b,inset 0 0 0 3px #0008,inset 0 0 0 6px #ffffff12;transform-style:preserve-3d;}
+.calm-universe .calm-door-interior,.calm-universe .calm-door-leaf{position:absolute;inset:10px 10px 7px;border-radius:50% 50% 1px 1px / 23% 23% 1px 1px;}
+.calm-universe .calm-door-interior{overflow:hidden;background:radial-gradient(ellipse at 50% 55%,var(--door-glow),var(--door-room) 27%,#0d090a 74%);box-shadow:inset 0 0 25px #000;opacity:.9;}
+.calm-universe .calm-door-horizon{position:absolute;inset:20% 13% 8%;border-radius:50% 50% 0 0 / 22% 22% 0 0;border:1px solid #ffffff40;box-shadow:0 0 18px var(--door-glow),inset 0 0 30px #0008;background:linear-gradient(160deg,#000a,transparent 70%);}
+.calm-universe .calm-door-leaf{z-index:2;transform-origin:left center;transform:rotateY(-3deg);transition:transform .7s cubic-bezier(.2,.7,.2,1),filter .4s;background:repeating-linear-gradient(89deg,#0002 0 1px,transparent 2px 7px,#ffffff06 8px 9px),linear-gradient(115deg,var(--door-dark),var(--door-mid) 47%,var(--door-light) 78%,var(--door-dark));border:1px solid var(--door-trim);box-shadow:inset 0 0 0 4px #0005,inset 0 0 18px #0008,5px 2px 10px #0009;backface-visibility:hidden;overflow:hidden;}
+.calm-universe .calm-door-panel{position:absolute;left:12%;right:12%;border:2px solid var(--door-trim);box-shadow:inset 2px 3px 10px #000c,0 1px 1px #ffffff25;background:linear-gradient(145deg,#0006,#ffffff06 52%,#0005);}
+.calm-universe .calm-door-panel--top{top:8%;height:48%;border-radius:50% 50% 3px 3px / 31% 31% 3px 3px;}
+.calm-universe .calm-door-panel--bottom{top:64%;bottom:8%;border-radius:2px;}
+.calm-universe .calm-door-plate{display:grid;place-items:center;position:absolute;top:22%;left:50%;transform:translateX(-50%);min-width:35%;padding:5px 7px;background:linear-gradient(140deg,#cbb79a,#64513d 48%,#b49c7b);border:1px solid #ddc4a1;border-radius:3px;color:#241b15;font:600 .78rem Georgia,serif;letter-spacing:.11em;box-shadow:0 3px 8px #0009;}
+.calm-universe .calm-door-detail{position:absolute;inset:48% 19% 12%;border-radius:2px;border:1px solid #ffffff20;background:linear-gradient(135deg,#ffffff09,#0004);}
+.calm-universe .calm-door--perception .calm-door-detail{background:linear-gradient(115deg,#d7f3ff30,transparent 48%,#d7f3ff30),repeating-linear-gradient(90deg,#0d171a 0 2px,transparent 3px 12px),#78949e36;box-shadow:inset 0 0 16px #071014;}
+.calm-universe .calm-door--connection .calm-door-detail{background:linear-gradient(45deg,transparent 46%,#b7a4cc55 47% 50%,transparent 51%),linear-gradient(135deg,transparent 46%,#b7a4cc55 47% 50%,transparent 51%),#151018;}
+.calm-universe .calm-door--secrets .calm-door-detail{background:radial-gradient(circle at 50% 65%,#ffc073b0,#9b30255c 40%,#180b0a 80%);box-shadow:0 0 14px #e7473033,inset 0 0 10px #0008;}
+.calm-universe .calm-door-lock{position:absolute;right:8%;top:56%;width:9%;height:13%;background:linear-gradient(90deg,#443123,#c3a375,#6f5034);border:1px solid #a88a61;border-radius:4px;box-shadow:0 2px 5px #000a;}
+.calm-universe .calm-door-handle{position:absolute;right:5%;top:59%;width:14%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 28%,#f3dab0,#b09160 34%,#60462c 65%,#291c14 90%);box-shadow:2px 3px 5px #000b;}
+.calm-universe .calm-door-hinge{position:absolute;left:0;top:30%;width:4%;height:9%;background:linear-gradient(90deg,#5b5148,#b5a08a,#40362e);box-shadow:0 140px 0 #8f7c64;}
+.calm-universe .calm-door-sill{position:absolute;bottom:3%;left:0;right:0;height:3%;border-top:1px solid var(--door-trim);background:linear-gradient(#4b3b32,#1a1514);box-shadow:0 9px 12px #000b;z-index:3;}
+.calm-universe .calm-door-sill::after{content:"";position:absolute;top:100%;left:8%;right:8%;height:18px;transform:perspective(40px) rotateX(25deg);transform-origin:top;background:linear-gradient(var(--door-room),transparent);opacity:.7;}
+.calm-universe .calm-door .calm-number{margin:0;color:#cbb6a5;letter-spacing:.14em;}
+.calm-universe .calm-door h3{font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(1.55rem,2.35vw,2.15rem);font-weight:600;line-height:1.08;margin:10px 0;min-height:2.16em;display:flex;align-items:center;justify-content:center;}
+.calm-universe .calm-door p{margin:0 0 16px;max-width:240px;color:#d5c7c4;line-height:1.55;font-size:.92rem;}
+.calm-universe .calm-door .calm-link{margin-top:auto;padding:9px 0;border-bottom:1px solid var(--door-trim);color:#e4c4ae;letter-spacing:.1em;}
+.calm-universe .calm-door:focus-visible{outline:2px solid #eac9a3;outline-offset:6px;transform:none;}
+@media(hover:hover) and (pointer:fine){.calm-universe .calm-door:hover .calm-door-leaf{transform:rotateY(-55deg);filter:brightness(1.08);}.calm-universe .calm-door:hover .calm-doorway::before{opacity:1;}}
+.calm-universe .calm-door:focus-visible .calm-door-leaf{transform:rotateY(-55deg);}
+@media(max-width:900px){.calm-universe .calm-doors{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 18px;max-width:620px;}.calm-universe .calm-doorway{max-width:200px;}}
+@media(max-width:420px){.calm-universe .calm-doors{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px;}.calm-universe .calm-doorway{max-width:155px;}.calm-universe .calm-door{padding:4px 0 12px;}.calm-universe .calm-door h3{font-size:1.42rem;}.calm-universe .calm-door p{font-size:.85rem;}.calm-universe .calm-door .calm-link{font-size:.64rem;}.calm-universe .calm-door-casing{padding:7px;}.calm-universe .calm-door-interior,.calm-universe .calm-door-leaf{inset:7px 7px 5px;}.calm-universe .calm-door-hinge{box-shadow:0 80px 0 #8f7c64;}}
+@media(prefers-reduced-motion:reduce){.calm-universe .calm-door-leaf,.calm-universe .calm-doorway::before{transition:none;}.calm-universe .calm-door:hover .calm-door-leaf,.calm-universe .calm-door:focus-visible .calm-door-leaf{transform:rotateY(-3deg);}}
