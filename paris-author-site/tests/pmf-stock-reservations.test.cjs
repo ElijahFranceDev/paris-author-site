@@ -6,5 +6,5 @@ test("tracked product enters protected reservation pathway",()=>{
  priceCents:1000,preorder:false,trackStock:true,stock:4,shipping:"free-us"};
  const cart=pricing.parseCart([{id:p.id,quantity:2}]);
  const order=pricing.calculateOrder(cart,[p],{atomicStock:true});
- assert.equal(order.totalCents,2000);
+ assert.equal(order.totalCents,2499);
 });

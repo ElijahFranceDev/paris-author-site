@@ -6,7 +6,7 @@
         shippingLabel=byId("pmf-cart-shipping"),estimatedTotal=byId("pmf-cart-total"),
         button=byId("pmf-checkout-button"),error=byId("pmf-checkout-error"),
         preorderNotice=byId("pmf-preorder-shipping-notice"),preorderConfirm=byId("pmf-preorder-confirm");
-  let catalog=[],busy=false,cartEnabled=false,preorderEnabled=false,quote=null,quoteKey="";
+  let catalog=[],busy=false,cartEnabled=false,preorderEnabled=false,quote=null,quoteKey="",standardShippingCents=499;
   const promoInput=byId("pmf-promo-code"),promoSummary=byId("pmf-promo-summary");
   const key=()=>JSON.stringify([cart(),promoInput.value.trim(),preorderConfirm.checked]);
   const money=c=>(c/100).toLocaleString("en-US",{style:"currency",currency:"USD"});
@@ -71,9 +71,8 @@
     preorderNotice.hidden=preorderUnits===0;
     count.textContent=String(quantity);
     subtotal.textContent=money(sum);
-    // All-free-shipping carts cost $0 to ship; paid-shipping items add $3.99
-    // ONCE for the whole cart, not per product or per unit.
-    const shippingCents=hasPaidShipping?399:0;
+    // The catalog supplies the server's standard rate, once for the entire cart.
+    const shippingCents=hasPaidShipping?standardShippingCents:0;
     shippingLabel.textContent=items.length&&!problems.length?money(shippingCents):"—";
     estimatedTotal.textContent=items.length&&!problems.length?money(sum+shippingCents):"—";
     if(quote&&quoteKey===key()){shippingLabel.textContent=money(quote.shippingCents);estimatedTotal.textContent=money(quote.totalCents);promoSummary.textContent=quote.promotionName?quote.promotionName+" — Save "+money(quote.discountCents+quote.shippingDiscountCents):"No eligible discounts.";}
@@ -87,6 +86,7 @@
       const body=await response.json();
       cartEnabled=body.cartEnabled===true;
       preorderEnabled=cartEnabled&&body.preorderEnabled===true;
+      standardShippingCents=Number.isSafeInteger(body.standardShippingCents)?body.standardShippingCents:499;
       catalog=body.products||[];
       render();
     }catch(e){status.textContent="Your cart cannot be checked right now. Please try again later.";button.disabled=true;}

@@ -2,13 +2,13 @@
  "use strict";
  const $=id=>document.getElementById(id);
  const list=$("public-product-list"),status=$("store-status"),filter=$("product-filter"),feedback=$("cart-feedback");
- let products=[],cartEnabled=false,preorderEnabled=false;
+ let products=[],cartEnabled=false,preorderEnabled=false,standardShippingCents=499;
  const fmt=c=>(c/100).toLocaleString("en-US",{style:"currency",currency:"USD"});
  const el=(tag,className,text)=>{const e=document.createElement(tag);if(className)e.className=className;if(text!==undefined)e.textContent=text;return e;};
  const normalize=value=>String(value||"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 
  function shippingLabel(p){
-   return p.shipping==="free-us"?"Free U.S. shipping":p.shipping==="digital"?"Digital product":"Standard U.S. shipping at checkout";
+   return p.shipping==="free-us"?"Free U.S. shipping":p.shipping==="digital"?"Digital product — no shipping":fmt(standardShippingCents)+" U.S. shipping per order";
  }
 
  function appendPurchaseControl(container,p,sourceButton){
@@ -189,6 +189,7 @@
    const info=document.querySelector(".pmf-shop-info p");
    if(info && !cartEnabled)info.textContent="Available products use secure Square checkout links. Combined-cart checkout is being tested; preorders are not open yet.";
    document.dispatchEvent(new CustomEvent("pmf-cart-mode",{detail:{enabled:cartEnabled}}));
+   standardShippingCents=Number.isSafeInteger(body.standardShippingCents)?body.standardShippingCents:499;
    products=body.products||[];
    render();
 

@@ -49,12 +49,10 @@ export default async function handler(request,context){
     const handle=await store(deployment);
     const products=await list(handle,{publicOnly:true,production});
     // This is the only authoritative price and stock source; the browser never sets price.
-    const flat=process.env.PMF_STANDARD_US_SHIPPING_CENTS;
-    // Merchant-approved default: a single $3.99 U.S. shipping fee per order
-    // containing at least one paid-shipping item, never $3.99 per item.
-    const shipping=flat===undefined||flat===""?399:Number(flat);
+    // The server's retail shipping policy owns the approved rate; a stale
+    // Netlify environment variable must not override the new $4.99 fee.
     const baseOrder=calculateOrder(cart,products,{
-      flatShippingCents:shipping,atomicStock:true,
+      atomicStock:true,
       allowMysteryPreorder:process.env.PMF_MYSTERY_PREORDER_ENABLED==="true",
       preorderAccepted:input.confirmPreorderShipping===true
     });

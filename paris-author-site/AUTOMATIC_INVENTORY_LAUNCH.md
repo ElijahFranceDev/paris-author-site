@@ -17,7 +17,7 @@ Set the following in Project configuration > Environment variables > Functions, 
 - SQUARE_ENVIRONMENT: sandbox in Deploy Previews, production in Production.
 - PMF_SQUARE_WEBHOOK_SIGNATURE_KEY: secret key for your Square developer webhook subscription.
 - PMF_SQUARE_WEBHOOK_NOTIFICATION_URL: the EXACT webhook endpoint URL used when creating the subscription. It must match Square's configured URL byte for byte.
-- PMF_STANDARD_US_SHIPPING_CENTS: 399 (optional; current approved default).
+- Standard retail shipping: 499 cents per physical order, enforced by `pmf-square-cart.js`; no environment override required.
 - PMF_SQUARE_CART_ENABLED: leave unset/false until sandbox checkout and inventory testing pass.
 
 Use a separate Neon database or branch with its own URI for preview testing. Do not share production inventory with preview deploys.
