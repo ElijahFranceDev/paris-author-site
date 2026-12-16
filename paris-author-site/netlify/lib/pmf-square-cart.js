@@ -18,7 +18,16 @@ const parseCart=(raw)=>{
  return cart;
 };
 const MYSTERY_BOX_ID="0f3d3023-3395-4bc7-ad09-41c698ea9a19";
-const calculateOrder=(cart,products,{flatShippingCents,atomicStock=false,allowMysteryPreorder=false,preorderAccepted=false}={})=>{
+const STANDARD_US_SHIPPING_CENTS=499;
+// Legacy free-us records do not waive standard retail shipping. Digital formats
+// take precedence over stale catalog shipping tags. Honor the expressly advertised
+// historical founding-reader preorder offer, if it is ever listed again.
+const retailShippingProfile=p=>{
+ if(p.format==="Ebook" || p.format==="Digital product" || p.shipping==="digital")return "digital";
+ if(p.id===MYSTERY_BOX_ID && p.sku==="PMF-SFM-FRMB-001" && p.preorder===true && p.shipping==="free-us")return "free-us";
+ return "square-calculated";
+};
+const calculateOrder=(cart,products,{atomicStock=false,allowMysteryPreorder=false,preorderAccepted=false}={})=>{
  const byId=new Map(products.map(p=>[p.id,p]));
  let subtotal=0,physical=0,shippingProfile="free-us",preorderItems=0;
  const items=[];
@@ -34,26 +43,22 @@ const calculateOrder=(cart,products,{flatShippingCents,atomicStock=false,allowMy
    }
    if(p.comingSoon)throw new CartError("This title is coming soon and cannot be purchased yet.");
    if(p.trackStock && p.stock<c.quantity)throw new CartError(p.title+" has fewer units available than requested.");
-   if(atomicStock && p.shipping!=="digital" && !p.trackStock)throw new CartError("Please set up stock tracking for "+p.title+" before checkout.",503);
+   if(!["free-us","square-calculated","digital"].includes(p.shipping))throw new CartError("An item has no shipping rules.",503);
+   const shipping=retailShippingProfile(p);
+   if(atomicStock && shipping!=="digital" && !p.trackStock)throw new CartError("Please set up stock tracking for "+p.title+" before checkout.",503);
    if(p.trackStock&&!atomicStock)throw new CartError(p.title+" requires a protected stock reservation.",503);
    if(!Number.isSafeInteger(p.priceCents)||p.priceCents<0)throw new CartError("An item has an invalid price.",503);
-   if(!["free-us","square-calculated","digital"].includes(p.shipping))throw new CartError("An item has no shipping rules.",503);
-   if(p.shipping!=="digital")physical++;
-   if(p.shipping==="square-calculated")shippingProfile="square-calculated";
+   if(shipping!=="digital")physical++;
+   if(shipping==="square-calculated")shippingProfile="square-calculated";
    const line=p.priceCents*c.quantity; subtotal+=line;
    if(!Number.isSafeInteger(subtotal)||subtotal>1000000)throw new CartError("Your order total exceeds online checkout limits.");
-   items.push({id:c.id,name:p.title,qty:c.quantity,cents:p.priceCents,shipping:p.shipping,
+   items.push({id:c.id,name:p.title,qty:c.quantity,cents:p.priceCents,shipping,
      preorder:p.preorder===true});
  }
  if(physical>0 && physical!==items.length)throw new CartError("Digital and shipped products must be ordered separately for now.");
  if(preorderItems>0 && preorderItems!==items.length)
    throw new CartError("Mystery Box preorders ship after release. Please check out preorder boxes separately from available books.");
- let shippingCents=0;
- if(shippingProfile==="square-calculated"){
-   if(!Number.isSafeInteger(flatShippingCents)||flatShippingCents<0||flatShippingCents>25000)
-     throw new CartError("Shipping for this combination is not configured yet. Please contact the author.",503);
-   shippingCents=flatShippingCents;
- }
+ const shippingCents=shippingProfile==="square-calculated"?STANDARD_US_SHIPPING_CENTS:0;
  return {items,subtotalCents:subtotal,shippingCents,totalCents:subtotal+shippingCents,
    needsShipping:physical>0};
 };
@@ -86,4 +91,4 @@ const squareRequest=(order,locationId,siteOrigin,requestId=crypto.randomUUID())=
  };
  return link;
 };
-module.exports={CartError,MYSTERY_BOX_ID,parseCart,calculateOrder,squareRequest};
+module.exports={CartError,MYSTERY_BOX_ID,STANDARD_US_SHIPPING_CENTS,retailShippingProfile,parseCart,calculateOrder,squareRequest};
